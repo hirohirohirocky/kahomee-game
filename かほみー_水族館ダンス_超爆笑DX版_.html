@@ -1,0 +1,1831 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>かほみー！水族館ダンス（超爆笑DX版）</title>
+  <style>
+    /* =========================================
+       ベースリセット & iPad最適化
+       ========================================= */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', 'Yu Gothic', 'Meiryo', sans-serif;
+      background: #022444;
+      color: #fff;
+      overscroll-behavior: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hidden { display: none !important; }
+
+    /* =========================================
+       オーバーレイ共通（タイトル・設定・リザルト）
+       ========================================= */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: linear-gradient(180deg, rgba(0, 56, 118, 0.78) 0%, rgba(0, 145, 200, 0.65) 55%, rgba(0, 32, 70, 0.88) 100%);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 20;
+      overflow-y: auto;
+    }
+
+    .title-logo {
+      text-align: center;
+      margin-bottom: 12px;
+      animation: bounceLogo 1.7s ease-in-out infinite;
+    }
+
+    .title-sub {
+      display: inline-block;
+      background: linear-gradient(90deg, #ff4fa3, #ff9d00);
+      color: #fff;
+      font-weight: 900;
+      font-size: clamp(12px, 2.2vw, 18px);
+      padding: 4px 16px;
+      border-radius: 999px;
+      border: 3px solid #fff;
+      box-shadow: 0 4px 0 #b81d69;
+      margin-bottom: 6px;
+      letter-spacing: 0.06em;
+    }
+
+    .title-main {
+      margin: 0;
+      font-size: clamp(28px, 6.2vw, 60px);
+      font-weight: 900;
+      line-height: 1.08;
+      color: #ffe94d;
+      text-shadow:
+        -3px -3px 0 #0b4a8b,
+         3px -3px 0 #0b4a8b,
+        -3px  3px 0 #0b4a8b,
+         3px  3px 0 #0b4a8b,
+         0px  6px 0 #ff4fa3,
+         0px 10px 20px rgba(0,0,0,0.45);
+    }
+
+    @keyframes bounceLogo {
+      0%, 100% { transform: translateY(0) rotate(-1deg); }
+      50% { transform: translateY(-7px) rotate(1deg); }
+    }
+
+    /* 立体ボタン */
+    .btn {
+      appearance: none;
+      border: 3px solid #fff;
+      border-radius: 999px;
+      font-family: inherit;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+      text-shadow: 0 2px 0 rgba(0,0,0,0.25);
+    }
+    .btn:active { transform: translateY(4px) scale(0.96); }
+
+    .btn-start {
+      background: linear-gradient(180deg, #ffea47 0%, #ff9900 100%);
+      color: #4a1e00;
+      text-shadow: none;
+      font-size: clamp(22px, 4vw, 32px);
+      padding: 13px 44px;
+      box-shadow: 0 8px 0 #b85d00, 0 14px 24px rgba(0,0,0,0.38);
+      margin: 6px 0 12px;
+    }
+    .btn-start:active { box-shadow: 0 3px 0 #b85d00; }
+
+    .btn-secondary {
+      background: linear-gradient(180deg, #32d9ff 0%, #008ee0 100%);
+      color: #fff;
+      font-size: clamp(12px, 2vw, 15px);
+      padding: 9px 16px;
+      box-shadow: 0 5px 0 #005894;
+    }
+    .btn-secondary:active { box-shadow: 0 2px 0 #005894; }
+
+    .btn-pink {
+      background: linear-gradient(180deg, #ff70b8 0%, #e62984 100%);
+      color: #fff;
+      font-size: clamp(12px, 2vw, 15px);
+      padding: 9px 16px;
+      box-shadow: 0 5px 0 #9c0d52;
+    }
+    .btn-pink:active { box-shadow: 0 2px 0 #9c0d52; }
+
+    .btn-green {
+      background: linear-gradient(180deg, #57e88d 0%, #19a853 100%);
+      color: #fff;
+      font-size: clamp(12px, 2vw, 15px);
+      padding: 9px 16px;
+      box-shadow: 0 5px 0 #0e6933;
+    }
+    .btn-green:active { box-shadow: 0 2px 0 #0e6933; }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      max-width: 760px;
+      margin-bottom: 10px;
+    }
+
+    /* ステータス＆BPMパネル */
+    .panel {
+      background: rgba(255, 255, 255, 0.16);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      border-radius: 18px;
+      padding: 10px 16px;
+      max-width: 660px;
+      width: 100%;
+      font-size: 13px;
+      text-align: center;
+      backdrop-filter: blur(6px);
+      margin-bottom: 8px;
+    }
+
+    .status-line {
+      margin: 3px 0;
+      font-weight: 800;
+      word-break: break-all;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .slider-row label {
+      font-weight: 800;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .slider-row input[type="range"] {
+      width: 125px;
+      accent-color: #ffe94d;
+    }
+
+    /* 顔プレビュー3人並び（タイトル画面用） */
+    .title-faces {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+    .title-face-chip {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      background: #ffe0bd;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      overflow: hidden;
+    }
+    .title-face-chip canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hint-box {
+      background: rgba(0, 26, 54, 0.62);
+      border: 2px solid rgba(255,255,255,0.35);
+      border-radius: 14px;
+      padding: 7px 14px;
+      font-size: clamp(11px, 1.8vw, 13px);
+      line-height: 1.5;
+      text-align: center;
+      max-width: 660px;
+    }
+
+    /* =========================================
+       プレイ中HUD
+       ========================================= */
+    #hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .hud-left, .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: rgba(0, 32, 68, 0.78);
+      border: 2.5px solid #fff;
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-weight: 900;
+      font-size: clamp(13px, 2vw, 17px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.28);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .fever-badge {
+      background: linear-gradient(90deg, #ff3b9a, #ffde33, #32e2ff);
+      color: #0b2345;
+      animation: feverPulse 0.35s alternate infinite;
+    }
+    @keyframes feverPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.1); }
+    }
+
+    .btn-hud {
+      pointer-events: auto;
+      padding: 7px 14px;
+      font-size: 13px;
+      border-width: 2.5px;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.35);
+    }
+
+    #cueBanner {
+      position: absolute;
+      top: 13%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.94);
+      color: #0b4a8b;
+      border: 4px solid #ff4fa3;
+      border-radius: 999px;
+      padding: 5px 22px;
+      font-size: clamp(18px, 3.6vw, 30px);
+      font-weight: 900;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.32);
+      white-space: nowrap;
+      opacity: 0;
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+    #cueBanner.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1.06);
+    }
+
+    .progress-bar-wrap {
+      position: absolute;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(360px, 52vw);
+      height: 11px;
+      background: rgba(0,0,0,0.4);
+      border: 2px solid rgba(255,255,255,0.85);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #7dff9b, #ffe94d, #ff4fa3);
+      border-radius: 999px;
+    }
+
+    /* 右下ドデカタップボタン */
+    #tapActionBtn {
+      position: absolute;
+      right: max(16px, env(safe-area-inset-right));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      width: clamp(92px, 16vw, 134px);
+      height: clamp(92px, 16vw, 134px);
+      border-radius: 50%;
+      border: 5px solid #fff;
+      background: radial-gradient(circle at 35% 30%, #ff9ad5 0%, #ff2e8a 62%, #b00b58 100%);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 900;
+      font-size: clamp(15px, 2.6vw, 21px);
+      line-height: 1.1;
+      box-shadow: 0 8px 0 #700035, 0 14px 24px rgba(0,0,0,0.4);
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.05s ease, box-shadow 0.05s ease;
+    }
+    #tapActionBtn:active, #tapActionBtn.pressed {
+      transform: translateY(6px) scale(0.93);
+      box-shadow: 0 2px 0 #700035;
+    }
+
+    /* =========================================
+       顔の位置調整モーダル
+       ========================================= */
+    .modal-card {
+      background: linear-gradient(180deg, #0a5296 0%, #06305e 100%);
+      border: 4px solid #fff;
+      border-radius: 26px;
+      padding: 18px;
+      width: min(680px, 95vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.52);
+      text-align: center;
+    }
+
+    .crop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    @media (max-width: 600px) {
+      .crop-grid { grid-template-columns: 1fr; }
+    }
+
+    .crop-slot {
+      background: rgba(255,255,255,0.14);
+      border: 2px solid rgba(255,255,255,0.45);
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .crop-preview-wrap {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      border: 4px solid #ffe94d;
+      overflow: hidden;
+      background: #ffe0bd;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .crop-preview-wrap canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .crop-ctrl {
+      width: 100%;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: left;
+    }
+    .crop-ctrl input[type="range"] {
+      width: 100%;
+      accent-color: #ffe94d;
+    }
+
+    /* =========================================
+       リザルト画面
+       ========================================= */
+    .result-card {
+      background: linear-gradient(180deg, #ffffff 0%, #e6f7ff 100%);
+      color: #093c70;
+      border: 6px solid #ffdf38;
+      border-radius: 30px;
+      padding: 20px 24px;
+      width: min(540px, 94vw);
+      text-align: center;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+    }
+
+    .result-rank {
+      display: inline-block;
+      font-size: clamp(24px, 5vw, 40px);
+      font-weight: 900;
+      padding: 8px 26px;
+      border-radius: 999px;
+      color: #fff;
+      margin: 6px 0 10px;
+      border: 4px solid #fff;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.2);
+    }
+    .rank-S { background: linear-gradient(90deg, #ff3b9a, #ff9d00, #ffea38); color: #3a1a00; text-shadow: none; }
+    .rank-A { background: linear-gradient(180deg, #ff70b8, #d92677); }
+    .rank-B { background: linear-gradient(180deg, #32d9ff, #008ee0); }
+    .rank-C { background: linear-gradient(180deg, #7c8da6, #4b5c75); }
+
+    .result-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .stat-box {
+      background: #fff;
+      border: 2.5px solid #9ad9ff;
+      border-radius: 14px;
+      padding: 7px 4px;
+    }
+    .stat-label { font-size: 11px; font-weight: 800; color: #3f7aa8; }
+    .stat-val { font-size: clamp(18px, 3.4vw, 25px); font-weight: 900; color: #0b4a8b; }
+
+    .result-comment {
+      font-size: clamp(14px, 2.3vw, 18px);
+      font-weight: 900;
+      color: #d92677;
+      background: #fff0f7;
+      border: 2px dashed #ff70b8;
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin: 10px 0 14px;
+      line-height: 1.45;
+    }
+
+    .toast {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 26, 52, 0.94);
+      color: #ffe94d;
+      border: 2px solid #ffe94d;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-weight: 800;
+      font-size: 13px;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- メインゲーム描画キャンバス -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- プレイ中HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="pill">🌟 <span id="scoreText">0</span></div>
+        <div class="pill">🔥 <span id="comboText">0</span> コンボ</div>
+        <div id="feverBadge" class="pill fever-badge hidden">🕺 DISCO FEVER!</div>
+      </div>
+      <div class="hud-right">
+        <button class="btn btn-secondary btn-hud" id="pauseBtn" type="button">⏸ 一時停止</button>
+      </div>
+    </div>
+
+    <div id="cueBanner">ヘイ！</div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <button id="tapActionBtn" type="button">
+      <span style="font-size:1.25em;">✌️</span>
+      <span>タップ！</span>
+    </button>
+  </div>
+
+  <!-- タイトル画面 -->
+  <div id="titleOverlay" class="overlay">
+    <div class="title-logo">
+      <div class="title-sub">リズム天国風 × 超爆笑DX版</div>
+      <h1 class="title-main">かほみー！<br>水族館ダンス</h1>
+    </div>
+
+    <!-- 切り抜き済み3人の顔プレビュー -->
+    <div class="title-faces">
+      <div class="title-face-chip"><canvas id="titleFace0" width="96" height="96"></canvas></div>
+      <div class="title-face-chip"><canvas id="titleFace1" width="96" height="96"></canvas></div>
+      <div class="title-face-chip"><canvas id="titleFace2" width="96" height="96"></canvas></div>
+    </div>
+
+    <button class="btn btn-start" id="startBtn" type="button">▶ スタート！</button>
+
+    <div class="btn-row">
+      <button class="btn btn-secondary" id="pickAudioBtn" type="button">🎵 曲ファイルを選ぶ（m4a/mp3/wav）</button>
+      <button class="btn btn-pink" id="pickPhotoBtn" type="button">📸 写真を選ぶ（集合写真から3人切り抜き）</button>
+      <button class="btn btn-green" id="openCropModalBtn" type="button">🔧 顔の位置調整</button>
+    </div>
+
+    <input type="file" id="audioFileInput" accept="audio/*,.m4a,.mp3,.wav,.ogg" class="hidden">
+    <input type="file" id="photoFileInput" accept="image/*" class="hidden">
+
+    <div class="panel">
+      <div class="status-line" id="audioStatus">🎵 曲：./かほみー Happy day.m4a を読み込み中...</div>
+      <div class="status-line" id="photoStatus">📸 写真：./photo.jpg を読み込み中...</div>
+      <div class="slider-row">
+        <label>BPM: <span id="bpmVal">136</span>
+          <input type="range" id="bpmSlider" min="95" max="175" value="136" step="1">
+        </label>
+        <label>タイミング補正: <span id="offsetVal">0</span>ms
+          <input type="range" id="offsetSlider" min="-300" max="300" value="0" step="10">
+        </label>
+      </div>
+    </div>
+
+    <div class="hint-box">
+      <strong>【あそびかた】</strong> 画面のどこをタップ（またはスペースキー）してもOK！<br>
+      ① <strong>「ヘイ！」</strong>の次の拍でタップ ／
+      ② <strong>「トン・トン・イェイ！」</strong>で3連タップ ／
+      ③ <strong>ミス</strong>すると顔がビヨーン＆巨大タコが顔面にベチャッ！
+    </div>
+  </div>
+
+  <!-- 一時停止モーダル -->
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="modal-card" style="max-width:460px;">
+      <h2 style="margin:0 0 10px;font-size:26px;">⏸ 一時停止中</h2>
+      <p style="margin:0 0 16px;font-size:14px;opacity:0.9;">チンアナゴも休憩して待ってます〜</p>
+      <div class="btn-row">
+        <button class="btn btn-start" id="resumeBtn" type="button" style="font-size:19px;padding:10px 28px;margin:0;">▶ つづける</button>
+        <button class="btn btn-secondary" id="retryBtn" type="button">↺ やりなおす</button>
+        <button class="btn btn-pink" id="backTitleBtn" type="button">🏠 タイトルへ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 顔の位置調整モーダル -->
+  <div id="cropModalOverlay" class="overlay hidden">
+    <div class="modal-card">
+      <h2 style="margin:0 0 4px;font-size:22px;">🔧 3人の顔の位置調整（自動保存）</h2>
+      <p style="margin:0;font-size:12px;opacity:0.9;">スライダーで丸い枠に顔がピッタリ収まるように調整してね！</p>
+      <div class="crop-grid">
+        <!-- 左：パジャマの子 -->
+        <div class="crop-slot">
+          <div style="font-size:12px;font-weight:900;">① 左：パジャマの子</div>
+          <div class="crop-preview-wrap"><canvas id="cropPrev0" width="128" height="128"></canvas></div>
+          <div class="crop-ctrl">横(X): <span id="cxVal0"></span>%<input type="range" min="0" max="100" step="0.5" data-idx="0" data-axis="x"></div>
+          <div class="crop-ctrl">縦(Y): <span id="cyVal0"></span>%<input type="range" min="0" max="100" step="0.5" data-idx="0" data-axis="y"></div>
+          <div class="crop-ctrl">ズーム: <span id="czVal0"></span>x<input type="range" min="1" max="8" step="0.1" data-idx="0" data-axis="z"></div>
+        </div>
+        <!-- 中：白い服の子 -->
+        <div class="crop-slot">
+          <div style="font-size:12px;font-weight:900;">② 中：白い服の子</div>
+          <div class="crop-preview-wrap"><canvas id="cropPrev1" width="128" height="128"></canvas></div>
+          <div class="crop-ctrl">横(X): <span id="cxVal1"></span>%<input type="range" min="0" max="100" step="0.5" data-idx="1" data-axis="x"></div>
+          <div class="crop-ctrl">縦(Y): <span id="cyVal1"></span>%<input type="range" min="0" max="100" step="0.5" data-idx="1" data-axis="y"></div>
+          <div class="crop-ctrl">ズーム: <span id="czVal1"></span>x<input type="range" min="1" max="8" step="0.1" data-idx="1" data-axis="z"></div>
+        </div>
+        <!-- 右：メガネのお兄ちゃん -->
+        <div class="crop-slot">
+          <div style="font-size:12px;font-weight:900;">③ 右：メガネのお兄ちゃん</div>
+          <div class="crop-preview-wrap"><canvas id="cropPrev2" width="128" height="128"></canvas></div>
+          <div class="crop-ctrl">横(X): <span id="cxVal2"></span>%<input type="range" min="0" max="100" step="0.5" data-idx="2" data-axis="x"></div>
+          <div class="crop-ctrl">縦(Y): <span id="cyVal2"></span>%<input type="range" min="0" max="100" step="0.5" data-idx="2" data-axis="y"></div>
+          <div class="crop-ctrl">ズーム: <span id="czVal2"></span>x<input type="range" min="1" max="8" step="0.1" data-idx="2" data-axis="z"></div>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-bottom:0;">
+        <button class="btn btn-secondary" id="resetCropBtn" type="button">初期位置に戻す</button>
+        <button class="btn btn-start" id="closeCropModalBtn" type="button" style="font-size:18px;padding:10px 28px;margin:0;">決定！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- リザルト画面 -->
+  <div id="resultOverlay" class="overlay hidden">
+    <div class="result-card">
+      <div style="font-size:13px;font-weight:900;color:#3f7aa8;letter-spacing:0.1em;">〜 超爆笑ステージ結果発表 〜</div>
+      <div id="resultRank" class="result-rank rank-S">S: 水族館の伝説</div>
+      <div class="result-stats">
+        <div class="stat-box"><div class="stat-label">スコア</div><div class="stat-val" id="resScore">0</div></div>
+        <div class="stat-box"><div class="stat-label">最大コンボ</div><div class="stat-val" id="resCombo">0</div></div>
+        <div class="stat-box"><div class="stat-label">PERFECT率</div><div class="stat-val" id="resAcc">0%</div></div>
+      </div>
+      <div style="font-size:13px;font-weight:800;color:#4b6b8a;">
+        PERFECT: <span id="resPerfect">0</span> ／ GOOD: <span id="resGood">0</span> ／ MISS: <span id="resMiss">0</span>
+      </div>
+      <div class="result-comment" id="resultComment">水族館の伝説が爆誕した！</div>
+      <div class="btn-row" style="margin-bottom:0;">
+        <button class="btn btn-start" id="playAgainBtn" type="button" style="font-size:19px;padding:11px 28px;margin:0;">↺ もう一回踊る！</button>
+        <button class="btn btn-secondary" id="resultTitleBtn" type="button">🏠 タイトルへ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ===========================================================
+     定数・保存キー
+     =========================================================== */
+  const STORAGE_KEY_CROP = 'kahomii_aquarium_face_crops_v1';
+  const STORAGE_KEY_SETTINGS = 'kahomii_aquarium_settings_v1';
+
+  // デフォルト3人（集合写真の左パジャマ・中白服・右メガネ）の切り抜き目安
+  const DEFAULT_CROPS = [
+    { x: 46, y: 29, z: 5.0 },
+    { x: 71, y: 31, z: 5.2 },
+    { x: 84, y: 42, z: 4.2 }
+  ];
+
+  /* ===========================================================
+     DOM参照
+     =========================================================== */
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const titleOverlay = document.getElementById('titleOverlay');
+  const pauseOverlay = document.getElementById('pauseOverlay');
+  const cropModalOverlay = document.getElementById('cropModalOverlay');
+  const resultOverlay = document.getElementById('resultOverlay');
+  const hud = document.getElementById('hud');
+
+  const startBtn = document.getElementById('startBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const resumeBtn = document.getElementById('resumeBtn');
+  const retryBtn = document.getElementById('retryBtn');
+  const backTitleBtn = document.getElementById('backTitleBtn');
+  const playAgainBtn = document.getElementById('playAgainBtn');
+  const resultTitleBtn = document.getElementById('resultTitleBtn');
+  const tapActionBtn = document.getElementById('tapActionBtn');
+
+  const pickAudioBtn = document.getElementById('pickAudioBtn');
+  const pickPhotoBtn = document.getElementById('pickPhotoBtn');
+  const openCropModalBtn = document.getElementById('openCropModalBtn');
+  const closeCropModalBtn = document.getElementById('closeCropModalBtn');
+  const resetCropBtn = document.getElementById('resetCropBtn');
+
+  const audioFileInput = document.getElementById('audioFileInput');
+  const photoFileInput = document.getElementById('photoFileInput');
+  const audioStatus = document.getElementById('audioStatus');
+  const photoStatus = document.getElementById('photoStatus');
+
+  const bpmSlider = document.getElementById('bpmSlider');
+  const bpmVal = document.getElementById('bpmVal');
+  const offsetSlider = document.getElementById('offsetSlider');
+  const offsetVal = document.getElementById('offsetVal');
+
+  const scoreText = document.getElementById('scoreText');
+  const comboText = document.getElementById('comboText');
+  const feverBadge = document.getElementById('feverBadge');
+  const progressFill = document.getElementById('progressFill');
+  const cueBanner = document.getElementById('cueBanner');
+  const toastEl = document.getElementById('toast');
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  /* ===========================================================
+     キャンバス・リサイズ
+     =========================================================== */
+  let width = window.innerWidth;
+  let height = window.innerHeight;
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  /* ===========================================================
+     設定の保存・復元
+     =========================================================== */
+  let faceCrops = JSON.parse(JSON.stringify(DEFAULT_CROPS));
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_CROP) || 'null');
+    if (Array.isArray(saved) && saved.length === 3) faceCrops = saved;
+  } catch (_) {}
+
+  let timingOffsetMs = 0;
+  let initialBpm = 136;
+  try {
+    const savedS = JSON.parse(localStorage.getItem(STORAGE_KEY_SETTINGS) || 'null');
+    if (savedS) {
+      if (typeof savedS.bpm === 'number') initialBpm = savedS.bpm;
+      if (typeof savedS.offsetMs === 'number') timingOffsetMs = savedS.offsetMs;
+    }
+  } catch (_) {}
+
+  bpmSlider.value = initialBpm;
+  bpmVal.textContent = initialBpm;
+  offsetSlider.value = timingOffsetMs;
+  offsetVal.textContent = timingOffsetMs;
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify({
+        bpm: Number(bpmSlider.value),
+        offsetMs: Number(offsetSlider.value)
+      }));
+    } catch (_) {}
+  }
+
+  function saveCrops() {
+    try { localStorage.setItem(STORAGE_KEY_CROP, JSON.stringify(faceCrops)); } catch (_) {}
+  }
+
+  /* ===========================================================
+     実ファイル自動読み込み（曲 & 集合写真）
+     =========================================================== */
+  const audioEl = new Audio();
+  audioEl.preload = 'auto';
+  let audioReady = false;
+  let useExternalAudio = false;
+  let audioLabel = './かほみー Happy day.m4a';
+
+  function loadDefaultAudio() {
+    const defaultSrc = encodeURI('./かほみー Happy day.m4a');
+    audioEl.src = defaultSrc;
+    audioEl.oncanplaythrough = () => {
+      audioReady = true;
+      useExternalAudio = true;
+      audioStatus.innerHTML = '🎵 曲：<strong>かほみー Happy day.m4a（読み込みOK！）</strong>';
+    };
+    audioEl.onerror = () => {
+      audioReady = false;
+      useExternalAudio = false;
+      audioStatus.innerHTML = '🎵 曲：内蔵リズムで再生（上のボタンからm4a/mp3を選んでね）';
+    };
+    audioEl.load();
+  }
+  loadDefaultAudio();
+
+  pickAudioBtn.addEventListener('click', () => {
+    audioFileInput.value = '';
+    audioFileInput.click();
+  });
+
+  audioFileInput.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    audioEl.src = url;
+    audioEl.load();
+    useExternalAudio = true;
+    audioReady = true;
+    audioLabel = file.name;
+    audioStatus.innerHTML = `🎵 曲：<strong>${file.name}（セット完了！）</strong>`;
+    showToast('曲ファイルをセットしたよ！');
+  });
+
+  // 集合写真の読み込み
+  let groupPhoto = null;
+  function loadDefaultPhoto() {
+    const img = new Image();
+    img.onload = () => {
+      groupPhoto = img;
+      photoStatus.innerHTML = '📸 写真：<strong>photo.jpg（3人の顔を自動切り抜き中！）</strong>';
+      refreshAllFacePreviews();
+    };
+    img.onerror = () => {
+      groupPhoto = null;
+      photoStatus.innerHTML = '📸 写真：未読み込み（上のボタンから集合写真を選んでね）';
+      refreshAllFacePreviews();
+    };
+    img.src = './photo.jpg';
+  }
+  loadDefaultPhoto();
+
+  pickPhotoBtn.addEventListener('click', () => {
+    photoFileInput.value = '';
+    photoFileInput.click();
+  });
+
+  photoFileInput.addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        groupPhoto = img;
+        photoStatus.innerHTML = `📸 写真：<strong>${file.name}（3人の顔を切り抜き済み！）</strong>`;
+        refreshAllFacePreviews();
+        showToast('写真から3人を切り抜いたよ！');
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // 集合写真からi番目の顔を丸く描画する共通ヘルパー
+  function drawCroppedFace(targetCtx, idx, cx, cy, radius) {
+    targetCtx.save();
+    targetCtx.beginPath();
+    targetCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+    targetCtx.closePath();
+    targetCtx.clip();
+
+    if (groupPhoto && groupPhoto.naturalWidth > 0) {
+      const crop = faceCrops[idx];
+      const iw = groupPhoto.naturalWidth;
+      const ih = groupPhoto.naturalHeight;
+      const side = Math.min(iw, ih) / crop.z;
+      const sx = (crop.x / 100) * iw - side / 2;
+      const sy = (crop.y / 100) * ih - side / 2;
+      targetCtx.fillStyle = '#ffe0bd';
+      targetCtx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+      targetCtx.drawImage(groupPhoto, sx, sy, side, side, cx - radius, cy - radius, radius * 2, radius * 2);
+    } else {
+      // 写真未ロード時の可愛いデフォルト顔
+      targetCtx.fillStyle = '#ffe0bd';
+      targetCtx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+      targetCtx.fillStyle = '#2b2220';
+      targetCtx.beginPath();
+      targetCtx.arc(cx, cy - radius * 0.25, radius * 0.95, Math.PI, 0);
+      targetCtx.fill();
+      targetCtx.fillStyle = '#111';
+      targetCtx.beginPath();
+      targetCtx.arc(cx - radius * 0.3, cy - radius * 0.05, radius * 0.12, 0, Math.PI * 2);
+      targetCtx.arc(cx + radius * 0.3, cy - radius * 0.05, radius * 0.12, 0, Math.PI * 2);
+      targetCtx.fill();
+      if (idx === 2) {
+        targetCtx.strokeStyle = '#1b2b4a';
+        targetCtx.lineWidth = Math.max(2, radius * 0.1);
+        targetCtx.strokeRect(cx - radius * 0.6, cy - radius * 0.3, radius * 0.48, radius * 0.42);
+        targetCtx.strokeRect(cx + radius * 0.12, cy - radius * 0.3, radius * 0.48, radius * 0.42);
+      }
+      targetCtx.strokeStyle = '#d14b62';
+      targetCtx.lineWidth = Math.max(2, radius * 0.09);
+      targetCtx.beginPath();
+      targetCtx.arc(cx, cy + radius * 0.2, radius * 0.25, 0, Math.PI);
+      targetCtx.stroke();
+    }
+    targetCtx.restore();
+  }
+
+  function refreshAllFacePreviews() {
+    for (let i = 0; i < 3; i++) {
+      const tc = document.getElementById('titleFace' + i);
+      if (tc) {
+        const tctx = tc.getContext('2d');
+        tctx.clearRect(0, 0, tc.width, tc.height);
+        drawCroppedFace(tctx, i, tc.width / 2, tc.height / 2, tc.width / 2);
+      }
+      const pc = document.getElementById('cropPrev' + i);
+      if (pc) {
+        const pctx = pc.getContext('2d');
+        pctx.clearRect(0, 0, pc.width, pc.height);
+        drawCroppedFace(pctx, i, pc.width / 2, pc.height / 2, pc.width / 2);
+      }
+      document.getElementById('cxVal' + i).textContent = faceCrops[i].x.toFixed(1);
+      document.getElementById('cyVal' + i).textContent = faceCrops[i].y.toFixed(1);
+      document.getElementById('czVal' + i).textContent = faceCrops[i].z.toFixed(1);
+    }
+  }
+
+  function syncCropSliders() {
+    document.querySelectorAll('[data-idx][data-axis]').forEach(input => {
+      const idx = Number(input.dataset.idx);
+      const axis = input.dataset.axis;
+      input.value = faceCrops[idx][axis];
+    });
+    refreshAllFacePreviews();
+  }
+
+  document.querySelectorAll('[data-idx][data-axis]').forEach(input => {
+    input.addEventListener('input', () => {
+      const idx = Number(input.dataset.idx);
+      const axis = input.dataset.axis;
+      faceCrops[idx][axis] = Number(input.value);
+      saveCrops();
+      refreshAllFacePreviews();
+    });
+  });
+
+  openCropModalBtn.addEventListener('click', () => {
+    syncCropSliders();
+    cropModalOverlay.classList.remove('hidden');
+  });
+  closeCropModalBtn.addEventListener('click', () => cropModalOverlay.classList.add('hidden'));
+  resetCropBtn.addEventListener('click', () => {
+    faceCrops = JSON.parse(JSON.stringify(DEFAULT_CROPS));
+    saveCrops();
+    syncCropSliders();
+    showToast('初期位置に戻したよ！');
+  });
+
+  bpmSlider.addEventListener('input', () => {
+    bpmVal.textContent = bpmSlider.value;
+    state.bpm = Number(bpmSlider.value);
+    saveSettings();
+  });
+  offsetSlider.addEventListener('input', () => {
+    offsetVal.textContent = offsetSlider.value;
+    timingOffsetMs = Number(offsetSlider.value);
+    saveSettings();
+  });
+
+  /* ===========================================================
+     Web Audio API 効果音エンジン（タップ・歓声・ズッコケ・タコ音）
+     =========================================================== */
+  let audioCtx = null;
+  function ensureAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playTone(freq, type, duration, vol = 0.16, slideTo = null) {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+    gain.gain.setValueAtTime(vol, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playZukkokeSE() {
+    // ズッコケ＆ビヨーン＆タコがベチャッ！と張り付く音
+    playTone(420, 'sawtooth', 0.18, 0.15, 95);
+    setTimeout(() => playTone(220, 'sine', 0.25, 0.2, 620), 60);
+    setTimeout(() => playTone(160, 'triangle', 0.16, 0.22, 65), 140);
+  }
+
+  function playPerfectSE() {
+    playTone(880, 'triangle', 0.09, 0.16);
+    setTimeout(() => playTone(1174.66, 'triangle', 0.14, 0.16), 55);
+  }
+
+  function playGoodSE() {
+    playTone(659.25, 'triangle', 0.1, 0.12);
+  }
+
+  function playFallbackBeat(beatInt) {
+    if (useExternalAudio) return;
+    playTone(145, 'sine', 0.13, 0.26, 44);
+    const notes = [261.63, 329.63, 392.00, 329.63];
+    playTone(notes[beatInt % 4], 'triangle', 0.1, 0.08);
+  }
+
+  function speakSE(text, pitch = 1.35, rate = 1.35) {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP';
+      u.pitch = pitch;
+      u.rate = rate;
+      u.volume = 0.55;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  /* ===========================================================
+     ゲーム状態
+     =========================================================== */
+  const PERFECT_MSGS = ['ナイスゥ！', 'キレッキレ！', '天才か！', '最高すぎ！'];
+  const GOOD_MSGS = ['いい感じ！', 'ノリノリ！', 'オッケー！'];
+  const MISS_MSGS = ['なんでやねん！', 'タコ襲来！', '顔ww', '今のはなし！', 'ずっこけ〜！'];
+  const FEVER_DECOS = ['sunglasses', 'afro', 'crown'];
+
+  const state = {
+    mode: 'title',
+    bpm: initialBpm,
+    elapsed: 0,
+    totalBeats: 120,
+    lastBeatInt: -1,
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    perfectCount: 0,
+    goodCount: 0,
+    missCount: 0,
+    notes: [],
+    cues: [],
+    particles: [],
+    popups: [],
+    bubbles: [],
+    fishes: [],
+    chinAnagos: [],
+    penguins: [],
+    beatPulse: 0,
+    flashAlpha: 0,
+    discoAngle: 0,
+    headbang: 0,
+    worstMissMsg: 'なし（完璧すぎた！）',
+    dancers: [
+      { pose: 'idle', timer: 0, failTimer: 0, failType: 0, octopus: false, octY: -120, jumpY: 0, zoom: 1, deco: 'sunglasses' },
+      { pose: 'idle', timer: 0, failTimer: 0, failType: 1, octopus: true,  octY: -120, jumpY: 0, zoom: 1, deco: 'afro' },
+      { pose: 'idle', timer: 0, failTimer: 0, failType: 2, octopus: false, octY: -120, jumpY: 0, zoom: 1, deco: 'crown' }
+    ]
+  };
+
+  function initAquarium() {
+    state.bubbles = Array.from({ length: 34 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 4 + Math.random() * 14,
+      speed: 30 + Math.random() * 60,
+      wobble: Math.random() * Math.PI * 2
+    }));
+    const types = ['dolphin', 'clown', 'tuna', 'jelly'];
+    state.fishes = Array.from({ length: 8 }, (_, i) => ({
+      type: types[i % types.length],
+      x: Math.random() * width,
+      y: height * (0.14 + Math.random() * 0.4),
+      speed: (38 + Math.random() * 52) * (Math.random() > 0.5 ? 1 : -1),
+      size: 0.72 + Math.random() * 0.5,
+      phase: Math.random() * Math.PI * 2
+    }));
+    state.chinAnagos = Array.from({ length: 5 }, (_, i) => ({
+      xRatio: 0.08 + i * 0.055,
+      phase: i * 0.7
+    }));
+    state.penguins = [
+      { xRatio: 0.84, phase: 0 },
+      { xRatio: 0.91, phase: 1.3 }
+    ];
+  }
+  initAquarium();
+
+  function buildChart() {
+    state.notes = [];
+    state.cues = [];
+    const total = state.totalBeats;
+    let b = 4;
+
+    const addHey = (at) => {
+      state.cues.push({ beat: at, label: 'ヘイ！', played: false });
+      state.notes.push({ beat: at + 1, type: 'HEY', judged: false });
+    };
+    const addTriple = (at) => {
+      state.cues.push({ beat: at, label: 'トン！トン！イェイ！', played: false });
+      state.notes.push({ beat: at + 2, type: 'TRIPLE', judged: false });
+      state.notes.push({ beat: at + 2.5, type: 'TRIPLE', judged: false });
+      state.notes.push({ beat: at + 3, type: 'FINAL', judged: false });
+    };
+
+    while (b < total - 6) {
+      const m = Math.floor(b / 4) % 3;
+      if (m === 0) {
+        addHey(b); b += 4;
+      } else if (m === 1) {
+        addTriple(b); b += 6;
+      } else {
+        addHey(b); b += 2;
+        addHey(b); b += 4;
+      }
+    }
+    addHey(total - 4);
+  }
+
+  function startGame() {
+    ensureAudioCtx();
+    state.bpm = Number(bpmSlider.value);
+    state.elapsed = -0.1;
+    state.lastBeatInt = -1;
+    state.score = 0;
+    state.combo = 0;
+    state.maxCombo = 0;
+    state.perfectCount = 0;
+    state.goodCount = 0;
+    state.missCount = 0;
+    state.particles = [];
+    state.popups = [];
+    state.worstMissMsg = 'なし（キレッキレすぎ！）';
+    state.dancers.forEach((d, i) => {
+      d.pose = 'idle'; d.timer = 0; d.failTimer = 0; d.jumpY = 0; d.zoom = 1;
+      d.deco = FEVER_DECOS[i % FEVER_DECOS.length];
+    });
+
+    buildChart();
+    updateHUD();
+
+    titleOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    hud.classList.remove('hidden');
+
+    state.mode = 'playing';
+
+    if (useExternalAudio) {
+      try {
+        audioEl.currentTime = 0;
+        const p = audioEl.play();
+        if (p && p.catch) p.catch(() => {
+          showToast('音源を再生できなかったため内蔵リズムで動作します');
+          useExternalAudio = false;
+        });
+      } catch (_) {}
+    }
+    addPopup('レッツダンス！', '#ffe94d');
+  }
+
+  function pauseGame() {
+    if (state.mode !== 'playing') return;
+    state.mode = 'paused';
+    pauseOverlay.classList.remove('hidden');
+    if (useExternalAudio) audioEl.pause();
+  }
+
+  function resumeGame() {
+    if (state.mode !== 'paused') return;
+    state.mode = 'playing';
+    pauseOverlay.classList.add('hidden');
+    if (useExternalAudio) audioEl.play().catch(() => {});
+  }
+
+  function showTitle() {
+    state.mode = 'title';
+    titleOverlay.classList.remove('hidden');
+    pauseOverlay.classList.add('hidden');
+    resultOverlay.classList.add('hidden');
+    hud.classList.add('hidden');
+    if (useExternalAudio) audioEl.pause();
+    refreshAllFacePreviews();
+  }
+
+  function finishGame() {
+    state.mode = 'result';
+    hud.classList.add('hidden');
+    resultOverlay.classList.remove('hidden');
+    if (useExternalAudio) audioEl.pause();
+
+    const total = state.perfectCount + state.goodCount + state.missCount || 1;
+    const acc = Math.round((state.perfectCount / total) * 100);
+    const rankEl = document.getElementById('resultRank');
+    const commentEl = document.getElementById('resultComment');
+
+    if (acc >= 80) {
+      rankEl.textContent = 'S: 水族館の伝説';
+      rankEl.className = 'result-rank rank-S';
+      commentEl.textContent = `イルカもペンギンも総立ち！3人のキレキレ顔面ダンスは完全に伝説です！`;
+      speakSE('水族館の伝説！すごい！', 1.35, 1.25);
+    } else if (acc >= 55) {
+      rankEl.textContent = 'A: 爆笑スター';
+      rankEl.className = 'result-rank rank-A';
+      commentEl.textContent = `ナイス爆笑ステージ！途中の「${state.worstMissMsg}」が最高のハイライトでした！`;
+      speakSE('爆笑スター！おもしろかった！', 1.25, 1.2);
+    } else if (acc >= 30) {
+      rankEl.textContent = 'B: まあまあ芸人';
+      rankEl.className = 'result-rank rank-B';
+      commentEl.textContent = `お笑いセンスは抜群！「${state.worstMissMsg}」で会場の魚たちが大ウケしていました！`;
+      speakSE('まあまあ芸人だね', 1.1, 1.15);
+    } else {
+      rankEl.textContent = 'C: タコのおもちゃ';
+      rankEl.className = 'result-rank rank-C';
+      commentEl.textContent = `完全にタコとクラゲの遊び場に！特に「${state.worstMissMsg}」の変顔は永久保存版です！`;
+      speakSE('タコのおもちゃにされました', 0.95, 1.1);
+    }
+
+    document.getElementById('resScore').textContent = state.score.toLocaleString();
+    document.getElementById('resCombo').textContent = state.maxCombo;
+    document.getElementById('resAcc').textContent = acc + '%';
+    document.getElementById('resPerfect').textContent = state.perfectCount;
+    document.getElementById('resGood').textContent = state.goodCount;
+    document.getElementById('resMiss').textContent = state.missCount;
+  }
+
+  function updateHUD() {
+    scoreText.textContent = state.score.toLocaleString();
+    comboText.textContent = state.combo;
+    if (state.combo >= 10) feverBadge.classList.remove('hidden');
+    else feverBadge.classList.add('hidden');
+  }
+
+  function showCue(text) {
+    cueBanner.textContent = text;
+    cueBanner.classList.add('show');
+    clearTimeout(showCue._t);
+    showCue._t = setTimeout(() => cueBanner.classList.remove('show'), 520);
+  }
+
+  function addPopup(text, color) {
+    state.popups.push({
+      text, color,
+      x: width * 0.5 + (Math.random() - 0.5) * 90,
+      y: height * 0.36 + (Math.random() - 0.5) * 40,
+      life: 0.8,
+      maxLife: 0.8
+    });
+  }
+
+  function spawnBurst(x, y, color, count = 16) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 90 + Math.random() * 220;
+      state.particles.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 70,
+        r: 4 + Math.random() * 8,
+        color,
+        life: 0.65 + Math.random() * 0.35
+      });
+    }
+  }
+
+  /* ===========================================================
+     タップ判定
+     =========================================================== */
+  function getCurrentSongTime() {
+    const raw = (useExternalAudio && !audioEl.paused && audioEl.currentTime > 0)
+      ? audioEl.currentTime
+      : state.elapsed;
+    return raw + timingOffsetMs / 1000;
+  }
+
+  function handleTap() {
+    if (state.mode !== 'playing') return;
+    ensureAudioCtx();
+
+    tapActionBtn.classList.add('pressed');
+    setTimeout(() => tapActionBtn.classList.remove('pressed'), 70);
+
+    const beatSec = 60 / state.bpm;
+    const currentBeat = getCurrentSongTime() / beatSec;
+
+    const PERFECT_WIN = 0.14;
+    const GOOD_WIN = 0.27;
+
+    let best = null;
+    let bestDiff = Infinity;
+    for (const n of state.notes) {
+      if (n.judged) continue;
+      const d = Math.abs(n.beat - currentBeat) * beatSec;
+      if (d < bestDiff && d <= GOOD_WIN) {
+        bestDiff = d;
+        best = n;
+      }
+    }
+
+    if (best) {
+      best.judged = true;
+      applyJudge(bestDiff <= PERFECT_WIN ? 'PERFECT' : 'GOOD');
+    } else {
+      state.dancers.forEach(d => {
+        if (d.failTimer <= 0) { d.pose = 'jump'; d.timer = 0.18; d.jumpY = -20; }
+      });
+      playTone(320, 'sine', 0.05, 0.08, 260);
+    }
+  }
+
+  function applyJudge(result) {
+    if (result === 'PERFECT') {
+      playPerfectSE();
+      state.perfectCount++;
+      state.combo++;
+      state.maxCombo = Math.max(state.maxCombo, state.combo);
+      state.score += 1000 + state.combo * 80;
+      state.flashAlpha = 0.26;
+      state.headbang = 1.0;
+      const msg = PERFECT_MSGS[Math.floor(Math.random() * PERFECT_MSGS.length)];
+      addPopup(msg, '#ffe94d');
+      spawnBurst(width * 0.5, height * 0.54, '#ffe94d', 18);
+      spawnBurst(width * 0.5, height * 0.54, '#ff4fa3', 12);
+
+      // フィーバー突入時はランダムデコレーション変更
+      if (state.combo === 10 || (state.combo > 10 && state.combo % 10 === 0)) {
+        state.dancers.forEach(d => {
+          d.deco = FEVER_DECOS[Math.floor(Math.random() * FEVER_DECOS.length)];
+        });
+      }
+
+      state.dancers.forEach(d => {
+        d.pose = 'perfect';
+        d.timer = 0.42;
+        d.jumpY = -48;
+        d.zoom = 1.48;
+      });
+    } else if (result === 'GOOD') {
+      playGoodSE();
+      state.goodCount++;
+      state.combo++;
+      state.maxCombo = Math.max(state.maxCombo, state.combo);
+      state.score += 500 + state.combo * 30;
+      const msg = GOOD_MSGS[Math.floor(Math.random() * GOOD_MSGS.length)];
+      addPopup(msg, '#58e2ff');
+      spawnBurst(width * 0.5, height * 0.58, '#58e2ff', 8);
+      state.dancers.forEach(d => {
+        d.pose = 'jump';
+        d.timer = 0.3;
+        d.jumpY = -26;
+        d.zoom = 1.12;
+      });
+    } else {
+      playZukkokeSE();
+      state.missCount++;
+      state.combo = 0;
+      const msg = MISS_MSGS[Math.floor(Math.random() * MISS_MSGS.length)];
+      state.worstMissMsg = msg;
+      addPopup(msg, '#ff6a8c');
+      state.dancers.forEach((d, i) => {
+        d.pose = 'fail';
+        d.failTimer = 0.9;
+        d.failType = Math.floor(Math.random() * 3); // 0:横ビヨーン 1:逆さま 2:ブルブル
+        d.octopus = (i === Math.floor(Math.random() * 3)) || Math.random() > 0.45;
+        d.octY = -90;
+        d.zoom = 1.15;
+      });
+    }
+    updateHUD();
+  }
+
+  function bindTap(el) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button') && e.target !== tapActionBtn) return;
+      e.preventDefault();
+      handleTap();
+    });
+  }
+  bindTap(canvas);
+  bindTap(tapActionBtn);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && !e.repeat) {
+      e.preventDefault();
+      handleTap();
+    } else if (e.code === 'Escape') {
+      if (state.mode === 'playing') pauseGame();
+      else if (state.mode === 'paused') resumeGame();
+    }
+  });
+
+  startBtn.addEventListener('click', startGame);
+  pauseBtn.addEventListener('click', pauseGame);
+  resumeBtn.addEventListener('click', resumeGame);
+  retryBtn.addEventListener('click', startGame);
+  backTitleBtn.addEventListener('click', showTitle);
+  playAgainBtn.addEventListener('click', startGame);
+  resultTitleBtn.addEventListener('click', showTitle);
+
+  /* ===========================================================
+     更新ループ
+     =========================================================== */
+  let lastTime = performance.now();
+  function update(dt) {
+    const isFever = state.combo >= 10;
+    state.discoAngle += dt * (isFever ? 3.2 : 0.9);
+    state.beatPulse = Math.max(0, state.beatPulse - dt * 4.5);
+    state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.4);
+    state.headbang = Math.max(0, state.headbang - dt * 2.2);
+
+    for (const b of state.bubbles) {
+      b.y -= b.speed * dt;
+      b.wobble += dt * 2.2;
+      if (b.y < -30) { b.y = height + 30; b.x = Math.random() * width; }
+    }
+    for (const f of state.fishes) {
+      f.x += f.speed * dt * (isFever ? 1.8 : 1);
+      f.phase += dt * (isFever ? 7 : 3.5);
+      if (f.speed > 0 && f.x > width + 120) f.x = -120;
+      if (f.speed < 0 && f.x < -120) f.x = width + 120;
+    }
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      const pop = state.popups[i];
+      pop.life -= dt; pop.y -= 55 * dt;
+      if (pop.life <= 0) state.popups.splice(i, 1);
+    }
+
+    state.dancers.forEach(d => {
+      if (d.timer > 0) d.timer -= dt;
+      if (d.failTimer > 0) {
+        d.failTimer -= dt;
+        d.octY = Math.min(0, d.octY + dt * 260);
+        if (d.failTimer <= 0) d.pose = 'idle';
+      } else if (d.timer <= 0) {
+        d.pose = 'idle';
+      }
+      d.jumpY *= Math.pow(0.001, dt);
+      d.zoom += (1 - d.zoom) * Math.min(1, dt * 8);
+    });
+
+    if (state.mode !== 'playing') return;
+
+    state.elapsed += dt;
+    const songTime = getCurrentSongTime();
+    const beatSec = 60 / state.bpm;
+    const currentBeat = songTime / beatSec;
+
+    progressFill.style.width = Math.min(100, Math.max(0, (currentBeat / state.totalBeats) * 100)) + '%';
+
+    const beatInt = Math.floor(currentBeat);
+    if (beatInt > state.lastBeatInt && beatInt >= 0) {
+      state.lastBeatInt = beatInt;
+      state.beatPulse = 1.0;
+      playFallbackBeat(beatInt);
+    }
+
+    for (const cue of state.cues) {
+      if (!cue.played && currentBeat >= cue.beat) {
+        cue.played = true;
+        showCue(cue.label);
+        playTone(660, 'triangle', 0.08, 0.14, 990);
+      }
+    }
+
+    for (const n of state.notes) {
+      if (!n.judged && (currentBeat - n.beat) * beatSec > 0.29) {
+        n.judged = true;
+        applyJudge('MISS');
+      }
+    }
+
+    if (currentBeat >= state.totalBeats + 1.5) {
+      finishGame();
+    }
+  }
+
+  /* ===========================================================
+     描画関数群
+     =========================================================== */
+  function drawBackground() {
+    const isFever = state.combo >= 10;
+    const grad = ctx.createLinearGradient(0, 0, 0, height);
+    if (isFever) {
+      const h1 = (performance.now() * 0.08) % 360;
+      grad.addColorStop(0, `hsl(${h1}, 80%, 30%)`);
+      grad.addColorStop(0.55, `hsl(${(h1 + 110) % 360}, 85%, 42%)`);
+      grad.addColorStop(1, `hsl(${(h1 + 210) % 360}, 80%, 24%)`);
+    } else {
+      grad.addColorStop(0, '#005fa8');
+      grad.addColorStop(0.55, '#00b7e6');
+      grad.addColorStop(1, '#003e73');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+
+    // スポットライト
+    const colors = isFever
+      ? ['rgba(255, 79, 163, 0.35)', 'rgba(255, 233, 77, 0.34)', 'rgba(50, 230, 255, 0.35)']
+      : ['rgba(255, 79, 163, 0.18)', 'rgba(255, 233, 77, 0.18)', 'rgba(88, 226, 255, 0.22)'];
+    for (let i = 0; i < 3; i++) {
+      ctx.save();
+      ctx.translate(width * (0.2 + i * 0.3), 0);
+      ctx.rotate(Math.sin(performance.now() * 0.002 + i * 2) * (isFever ? 0.36 : 0.2));
+      ctx.fillStyle = colors[i];
+      ctx.beginPath();
+      ctx.moveTo(-16, 0); ctx.lineTo(-150, height); ctx.lineTo(150, height); ctx.lineTo(16, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    // 泡
+    for (const b of state.bubbles) {
+      const bx = b.x + Math.sin(b.wobble) * 12;
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(bx, b.y, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  function drawMirrorBall() {
+    const x = width * 0.5;
+    const y = Math.min(70, height * 0.11);
+    const r = Math.min(34, width * 0.055) + state.beatPulse * 5;
+    ctx.save();
+    ctx.strokeStyle = '#d9f4ff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y - r); ctx.stroke();
+    ctx.translate(x, y);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.save(); ctx.clip();
+    for (let row = -3; row <= 3; row++) {
+      for (let col = -4; col <= 4; col++) {
+        const hue = (row * 40 + col * 50 + performance.now() * 0.2) % 360;
+        ctx.fillStyle = `hsla(${hue}, 95%, 68%, 0.8)`;
+        ctx.fillRect(col * 16 + ((state.discoAngle * 22) % 16) - 20, row * 12, 13, 9);
+      }
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawFish(f) {
+    ctx.save();
+    ctx.translate(f.x, f.y + Math.sin(f.phase) * 14);
+    ctx.scale((f.speed >= 0 ? 1 : -1) * f.size, f.size);
+    if (f.type === 'dolphin') {
+      ctx.fillStyle = '#75d8ff';
+      ctx.beginPath(); ctx.ellipse(0, 0, 42, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-36, 0); ctx.lineTo(-56, -16); ctx.lineTo(-56, 16); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-6, -14); ctx.lineTo(4, -30); ctx.lineTo(14, -14); ctx.closePath(); ctx.fill();
+    } else if (f.type === 'jelly') {
+      ctx.fillStyle = 'rgba(255,190,245,0.85)';
+      ctx.beginPath(); ctx.arc(0, 0, 20, Math.PI, 0); ctx.closePath(); ctx.fill();
+    } else {
+      ctx.fillStyle = f.type === 'clown' ? '#ff9838' : '#4a7ec7';
+      ctx.beginPath(); ctx.ellipse(0, 0, 28, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(-40, -12); ctx.lineTo(-40, 12); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(14, -4, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(15, -4, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawChinAnagosAndPenguins() {
+    const floorY = height * 0.78;
+    const bang = state.headbang > 0 ? Math.sin(performance.now() * 0.045) * 0.55 : Math.sin(performance.now() * 0.005) * 0.12;
+
+    // 左側のチンアナゴ
+    for (const c of state.chinAnagos) {
+      ctx.save();
+      ctx.translate(width * c.xRatio, floorY + 12);
+      ctx.rotate(bang + Math.sin(performance.now() * 0.006 + c.phase) * 0.15);
+      ctx.fillStyle = '#fff8ee';
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-8, -72, 16, 78, 8);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#333';
+      ctx.beginPath(); ctx.arc(-3, -62, 2.2, 0, Math.PI * 2); ctx.arc(3, -62, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // 右側のペンギン
+    for (const p of state.penguins) {
+      ctx.save();
+      ctx.translate(width * p.xRatio, floorY + 12);
+      ctx.rotate(bang * 0.9);
+      ctx.font = '44px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🐧', 0, 0);
+      ctx.restore();
+    }
+  }
+
+  function drawStage() {
+    const floorY = height * 0.78;
+    const grad = ctx.createLinearGradient(0, floorY, 0, height);
+    grad.addColorStop(0, '#00a3ff');
+    grad.addColorStop(1, '#002c5c');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(width * 0.5, floorY + 55, width * 0.6, 125, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffe94d';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+  }
+
+  function drawFeverDeco(deco, headY, headR) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    if (deco === 'sunglasses') {
+      ctx.font = `${headR * 1.45}px sans-serif`;
+      ctx.fillText('🕶️', 0, headY + headR * 0.25);
+    } else if (deco === 'crown') {
+      ctx.font = `${headR * 1.2}px sans-serif`;
+      ctx.fillText('👑', 0, headY - headR * 0.85);
+    } else if (deco === 'afro') {
+      const grad = ctx.createLinearGradient(-headR, headY - headR * 1.5, headR, headY - headR * 0.5);
+      grad.addColorStop(0, '#ff3b9a');
+      grad.addColorStop(0.5, '#ffea38');
+      grad.addColorStop(1, '#32e2ff');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, headY - headR * 0.85, headR * 1.15, Math.PI * 0.9, Math.PI * 2.1);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawDancer(idx, x, baseY, baseScale) {
+    const d = state.dancers[idx];
+    const isFever = state.combo >= 10;
+    const scale = baseScale * d.zoom;
+
+    ctx.save();
+    ctx.translate(x, baseY + d.jumpY);
+    ctx.scale(scale, scale);
+
+    if (d.pose === 'perfect') {
+      ctx.rotate(Math.sin(performance.now() * 0.045 + idx) * 0.25);
+    } else if (d.pose === 'fail') {
+      if (d.failType === 0) {
+        // 横にビヨーンと引き伸ばし！
+        ctx.scale(1.65, 0.62);
+      } else if (d.failType === 1) {
+        // 逆さま！
+        ctx.translate(0, -45);
+        ctx.rotate(Math.PI);
+      } else {
+        // ブルブル震える！
+        ctx.translate(Math.sin(performance.now() * 0.09) * 14, 0);
+      }
+    } else {
+      ctx.rotate(Math.sin(performance.now() * 0.006 + idx * 0.9) * 0.07);
+      ctx.scale(1 + state.beatPulse * 0.05, 1 - state.beatPulse * 0.07);
+    }
+
+    const bodyColors = ['#fff3cc', '#ffffff', '#dce4f0'];
+    const borderColors = ['#ff70b8', '#48c78e', '#2b5ea8'];
+
+    // 足
+    ctx.strokeStyle = '#1f324a';
+    ctx.lineWidth = 10;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-14, 18); ctx.lineTo(-18, 48);
+    ctx.moveTo(14, 18); ctx.lineTo(18, 48);
+    ctx.stroke();
+
+    // 体
+    ctx.fillStyle = bodyColors[idx];
+    ctx.strokeStyle = borderColors[idx];
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(-28, -22, 56, 50, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    // 腕
+    ctx.strokeStyle = '#ffe0bd';
+    ctx.lineWidth = 11;
+    if (d.pose === 'perfect' || d.pose === 'jump') {
+      ctx.beginPath();
+      ctx.moveTo(-26, -8); ctx.lineTo(-48, -38);
+      ctx.moveTo(26, -8); ctx.lineTo(48, -38);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(-26, -2); ctx.lineTo(-44, 18);
+      ctx.moveTo(26, -2); ctx.lineTo(44, 18);
+      ctx.stroke();
+    }
+
+    // 顔（実写の切り抜きをそのまま表示！）
+    const headR = 38;
+    const headY = -60;
+    drawCroppedFace(ctx, idx, 0, headY, headR);
+
+    ctx.strokeStyle = borderColors[idx];
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, headY, headR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // フィーバー時の面白デコレーション
+    if (isFever && d.pose !== 'fail') {
+      drawFeverDeco(d.deco, headY, headR);
+    }
+
+    // ミス時に顔面にベチャッ！と張り付くタコ／クラゲ
+    if (d.pose === 'fail') {
+      ctx.font = '56px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(d.octopus ? '🐙' : '🪼', 0, headY + 18 + d.octY);
+    }
+
+    ctx.restore();
+  }
+
+  function drawBeatRing() {
+    if (state.mode !== 'playing') return;
+    const beatSec = 60 / state.bpm;
+    const currentBeat = getCurrentSongTime() / beatSec;
+
+    for (const n of state.notes) {
+      if (n.judged) continue;
+      const diff = n.beat - currentBeat;
+      if (diff >= -0.15 && diff <= 1.2) {
+        const r = 46 + diff * 130;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0.2, 1 - Math.abs(diff) * 0.7);
+        ctx.strokeStyle = diff < 0.2 ? '#ffe94d' : '#ff5fb2';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(width * 0.5, height * 0.62, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  function render() {
+    drawBackground();
+    drawMirrorBall();
+    for (const f of state.fishes) drawFish(f);
+    drawStage();
+    drawChinAnagosAndPenguins();
+    drawBeatRing();
+
+    const baseScale = Math.min(1.16, Math.max(0.66, Math.min(width / 640, height / 520)));
+    const spacing = Math.min(168, width * 0.25);
+    const baseY = height * 0.72;
+    drawDancer(0, width * 0.5 - spacing, baseY, baseScale);
+    drawDancer(1, width * 0.5, baseY - 12, baseScale * 1.06);
+    drawDancer(2, width * 0.5 + spacing, baseY, baseScale);
+
+    for (const p of state.particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    for (const pop of state.popups) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+      ctx.font = `900 ${Math.min(46, Math.max(24, width * 0.055))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#0b4a8b';
+      ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.restore();
+    }
+
+    if (state.flashAlpha > 0) {
+      ctx.fillStyle = `rgba(255,255,255,${state.flashAlpha})`;
+      ctx.fillRect(0, 0, width, height);
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('load', () => {
+    refreshAllFacePreviews();
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>
